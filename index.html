@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3D迷宫游戏</title>
+  <link rel="stylesheet" href="/src/main.css">
+</head>
+<body>
+  <div id="game-ui">
+    <div id="timer">时间: <span id="time">00:00</span></div>
+    <div id="steps">步数: <span id="step-count">0</span></div>
+    <div id="status"></div>
+    <div id="controls-hint">
+      <p>使用 WASD 或 方向键 移动</p>
+      <p>按 R 重新开始</p>
+    </div>
+  </div>
+  <div id="container"></div>
+  <div id="win-screen" class="hidden">
+    <h1>🎉 恭喜通关！</h1>
+    <p id="win-time"></p>
+    <p id="win-steps"></p>
+    <button id="play-again">再玩一次</button>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
