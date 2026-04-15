@@ -1,3 +1,5 @@
+import * as THREE from 'three';
+
 export function createMaze(size, scene, cellSize, wallHeight) {
   const maze = [];
   const walls = [];
@@ -81,12 +83,12 @@ export function createMaze(size, scene, cellSize, wallHeight) {
   return { maze, walls, size, cellSize };
 }
 
-export function checkCollision(player, mazeData, cellSize, wallHeight) {
+export function checkCollision(position, mazeData, cellSize) {
   const { maze, size } = mazeData;
-  const playerRadius = 0.5;
+  const playerRadius = 0.45;
 
-  const playerCellX = Math.floor(player.position.x / cellSize);
-  const playerCellZ = Math.floor(player.position.z / cellSize);
+  const playerCellX = Math.floor(position.x / cellSize);
+  const playerCellZ = Math.floor(position.z / cellSize);
 
   for (let dx = -1; dx <= 1; dx++) {
     for (let dz = -1; dz <= 1; dz++) {
@@ -100,14 +102,14 @@ export function checkCollision(player, mazeData, cellSize, wallHeight) {
           const wallMinZ = checkZ * cellSize;
           const wallMaxZ = wallMinZ + cellSize;
 
-          const closestX = Math.max(wallMinX, Math.min(player.position.x, wallMaxX));
-          const closestZ = Math.max(wallMinZ, Math.min(player.position.z, wallMaxZ));
+          const closestX = Math.max(wallMinX, Math.min(position.x, wallMaxX));
+          const closestZ = Math.max(wallMinZ, Math.min(position.z, wallMaxZ));
 
-          const distanceX = player.position.x - closestX;
-          const distanceZ = player.position.z - closestZ;
-          const distance = Math.sqrt(distanceX * distanceX + distanceZ * distanceZ);
+          const distanceX = position.x - closestX;
+          const distanceZ = position.z - closestZ;
+          const distanceSquared = distanceX * distanceX + distanceZ * distanceZ;
 
-          if (distance < playerRadius) {
+          if (distanceSquared < playerRadius * playerRadius) {
             return true;
           }
         }

@@ -104,17 +104,22 @@ function onKeyUp(event) {
 function resetGame() {
   gameWon = false;
   stepCount = 0;
-  elapsedTime = 0;
-  startTime = Date.now();
 
   player.position.set(CELL_SIZE * 1.5, 1, CELL_SIZE * 1.5);
   playerVelocity.set(0, 0, 0);
+  player.userData.velocity.set(0, 0, 0);
 
   document.getElementById('win-screen').classList.add('hidden');
   document.getElementById('step-count').textContent = '0';
   document.getElementById('time').textContent = '00:00';
 
+  if (maze && maze.walls) {
+    maze.walls.forEach(wall => scene.remove(wall));
+  }
+
   maze = createMaze(MAZE_SIZE, scene, CELL_SIZE, WALL_HEIGHT);
+  startTime = Date.now();
+  clock.start();
 }
 
 function updatePlayer() {
@@ -123,42 +128,55 @@ function updatePlayer() {
   const moveSpeed = 8;
   const friction = 0.85;
   const direction = new THREE.Vector3();
+  const deltaTime = 0.016;
 
   if (keys['KeyW'] || keys['ArrowUp']) direction.z -= 1;
   if (keys['KeyS'] || keys['ArrowDown']) direction.z += 1;
   if (keys['KeyA'] || keys['ArrowLeft']) direction.x -= 1;
   if (keys['KeyD'] || keys['ArrowRight']) direction.x += 1;
 
+  let hasMoved = false;
+
   if (direction.length() > 0) {
     direction.normalize();
 
-    const oldPos = player.position.clone();
+    playerVelocity.x += direction.x * moveSpeed * deltaTime;
+    playerVelocity.z += direction.z * moveSpeed * deltaTime;
 
-    playerVelocity.x += direction.x * moveSpeed * 0.016;
-    playerVelocity.z += direction.z * moveSpeed * 0.016;
+    const newPos = player.position.clone();
+    newPos.x += playerVelocity.x;
+    newPos.z += playerVelocity.z;
 
-    player.position.x += playerVelocity.x;
-    player.position.z += playerVelocity.z;
+    newPos.x = Math.max(0.5, Math.min(MAZE_SIZE * CELL_SIZE - 0.5, newPos.x));
+    newPos.z = Math.max(0.5, Math.min(MAZE_SIZE * CELL_SIZE - 0.5, newPos.z));
 
-    if (checkCollision(player, maze, CELL_SIZE, WALL_HEIGHT)) {
-      player.position.x = oldPos.x;
-      player.position.z = oldPos.z;
-      playerVelocity.set(0, 0, 0);
+    const testPosX = player.position.clone();
+    testPosX.x = newPos.x;
+    if (!checkCollision(testPosX, maze, CELL_SIZE)) {
+      player.position.x = newPos.x;
+      hasMoved = true;
     } else {
-      const moved = Math.abs(player.position.x - oldPos.x) + Math.abs(player.position.z - oldPos.z);
-      if (moved > 0.1) {
-        stepCount++;
-        document.getElementById('step-count').textContent = stepCount;
-      }
+      playerVelocity.x = 0;
+    }
+
+    const testPosZ = player.position.clone();
+    testPosZ.z = newPos.z;
+    if (!checkCollision(testPosZ, maze, CELL_SIZE)) {
+      player.position.z = newPos.z;
+      hasMoved = true;
+    } else {
+      playerVelocity.z = 0;
+    }
+
+    if (hasMoved) {
+      stepCount++;
+      document.getElementById('step-count').textContent = stepCount;
     }
 
     player.rotation.y = Math.atan2(direction.x, direction.z);
   }
 
   playerVelocity.multiplyScalar(friction);
-
-  player.position.x = Math.max(0.5, Math.min(MAZE_SIZE * CELL_SIZE - 0.5, player.position.x));
-  player.position.z = Math.max(0.5, Math.min(MAZE_SIZE * CELL_SIZE - 0.5, player.position.z));
 }
 
 function updateCamera() {
