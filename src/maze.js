@@ -1,3 +1,5 @@
+import * as THREE from 'three';
+
 export function createMaze(size, scene, cellSize, wallHeight) {
   const maze = [];
   const walls = [];
@@ -78,12 +80,12 @@ export function createMaze(size, scene, cellSize, wallHeight) {
     }
   }
 
-  return { maze, walls, size, cellSize };
+  return { maze, walls, size, cellSize, floor, goal };
 }
 
 export function checkCollision(player, mazeData, cellSize, wallHeight) {
   const { maze, size } = mazeData;
-  const playerRadius = 0.5;
+  const playerRadius = 0.4;
 
   const playerCellX = Math.floor(player.position.x / cellSize);
   const playerCellZ = Math.floor(player.position.z / cellSize);

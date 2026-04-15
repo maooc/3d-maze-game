@@ -11,6 +11,8 @@ let gameWon = false;
 let keys = {};
 let playerVelocity = new THREE.Vector3();
 let clock = new THREE.Clock();
+let floorMesh = null;
+let goalMesh = null;
 
 const MAZE_SIZE = 15;
 const CELL_SIZE = 4;
@@ -114,6 +116,26 @@ function resetGame() {
   document.getElementById('step-count').textContent = '0';
   document.getElementById('time').textContent = '00:00';
 
+  if (maze && maze.walls) {
+    maze.walls.forEach(wall => {
+      scene.remove(wall);
+      wall.geometry.dispose();
+      wall.material.dispose();
+    });
+  }
+
+  if (maze && maze.floor) {
+    scene.remove(maze.floor);
+    maze.floor.geometry.dispose();
+    maze.floor.material.dispose();
+  }
+
+  if (maze && maze.goal) {
+    scene.remove(maze.goal);
+    maze.goal.geometry.dispose();
+    maze.goal.material.dispose();
+  }
+
   maze = createMaze(MAZE_SIZE, scene, CELL_SIZE, WALL_HEIGHT);
 }
 
@@ -132,27 +154,31 @@ function updatePlayer() {
   if (direction.length() > 0) {
     direction.normalize();
 
-    const oldPos = player.position.clone();
-
     playerVelocity.x += direction.x * moveSpeed * 0.016;
     playerVelocity.z += direction.z * moveSpeed * 0.016;
 
-    player.position.x += playerVelocity.x;
-    player.position.z += playerVelocity.z;
-
-    if (checkCollision(player, maze, CELL_SIZE, WALL_HEIGHT)) {
-      player.position.x = oldPos.x;
-      player.position.z = oldPos.z;
-      playerVelocity.set(0, 0, 0);
-    } else {
-      const moved = Math.abs(player.position.x - oldPos.x) + Math.abs(player.position.z - oldPos.z);
-      if (moved > 0.1) {
-        stepCount++;
-        document.getElementById('step-count').textContent = stepCount;
-      }
-    }
-
     player.rotation.y = Math.atan2(direction.x, direction.z);
+  }
+
+  const oldX = player.position.x;
+  const oldZ = player.position.z;
+
+  player.position.x += playerVelocity.x;
+  if (checkCollision(player, maze, CELL_SIZE, WALL_HEIGHT)) {
+    player.position.x = oldX;
+    playerVelocity.x = 0;
+  }
+
+  player.position.z += playerVelocity.z;
+  if (checkCollision(player, maze, CELL_SIZE, WALL_HEIGHT)) {
+    player.position.z = oldZ;
+    playerVelocity.z = 0;
+  }
+
+  const moved = Math.abs(player.position.x - oldX) + Math.abs(player.position.z - oldZ);
+  if (moved > 0.5) {
+    stepCount++;
+    document.getElementById('step-count').textContent = stepCount;
   }
 
   playerVelocity.multiplyScalar(friction);
