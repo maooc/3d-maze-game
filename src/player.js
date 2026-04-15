@@ -1,3 +1,5 @@
+import * as THREE from 'three';
+
 export function movePlayer(player, direction, speed) {
   const moveVector = new THREE.Vector3();
 
