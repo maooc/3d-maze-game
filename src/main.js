@@ -105,16 +105,30 @@ function resetGame() {
   gameWon = false;
   stepCount = 0;
   elapsedTime = 0;
-  startTime = Date.now();
 
+  // Clear old maze walls from scene
+  if (maze && maze.walls) {
+    for (const wall of maze.walls) {
+      scene.remove(wall);
+      wall.geometry.dispose();
+      wall.material.dispose();
+    }
+  }
+
+  // Create new maze first
+  maze = createMaze(MAZE_SIZE, scene, CELL_SIZE, WALL_HEIGHT);
+
+  // Reset player position and velocity
   player.position.set(CELL_SIZE * 1.5, 1, CELL_SIZE * 1.5);
   playerVelocity.set(0, 0, 0);
 
+  // Reset UI
   document.getElementById('win-screen').classList.add('hidden');
   document.getElementById('step-count').textContent = '0';
   document.getElementById('time').textContent = '00:00';
 
-  maze = createMaze(MAZE_SIZE, scene, CELL_SIZE, WALL_HEIGHT);
+  // Reset timer last to ensure accurate timing
+  startTime = Date.now();
 }
 
 function updatePlayer() {
@@ -132,33 +146,53 @@ function updatePlayer() {
   if (direction.length() > 0) {
     direction.normalize();
 
-    const oldPos = player.position.clone();
-
     playerVelocity.x += direction.x * moveSpeed * 0.016;
     playerVelocity.z += direction.z * moveSpeed * 0.016;
+  }
 
-    player.position.x += playerVelocity.x;
-    player.position.z += playerVelocity.z;
+  const oldPos = player.position.clone();
+  let moved = false;
 
+  // Try X movement
+  const nextX = player.position.x + playerVelocity.x;
+  const playerRadius = 0.4;
+  const boundaryMin = playerRadius;
+  const boundaryMax = MAZE_SIZE * CELL_SIZE - playerRadius;
+
+  if (nextX >= boundaryMin && nextX <= boundaryMax) {
+    player.position.x = nextX;
     if (checkCollision(player, maze, CELL_SIZE, WALL_HEIGHT)) {
       player.position.x = oldPos.x;
-      player.position.z = oldPos.z;
-      playerVelocity.set(0, 0, 0);
+      playerVelocity.x = 0;
     } else {
-      const moved = Math.abs(player.position.x - oldPos.x) + Math.abs(player.position.z - oldPos.z);
-      if (moved > 0.1) {
-        stepCount++;
-        document.getElementById('step-count').textContent = stepCount;
-      }
+      moved = true;
     }
+  } else {
+    playerVelocity.x = 0;
+  }
 
+  // Try Z movement
+  const nextZ = player.position.z + playerVelocity.z;
+  if (nextZ >= boundaryMin && nextZ <= boundaryMax) {
+    player.position.z = nextZ;
+    if (checkCollision(player, maze, CELL_SIZE, WALL_HEIGHT)) {
+      player.position.z = oldPos.z;
+      playerVelocity.z = 0;
+    } else {
+      moved = true;
+    }
+  } else {
+    playerVelocity.z = 0;
+  }
+
+  // Update step count only when actually moved
+  if (moved && direction.length() > 0) {
+    stepCount++;
+    document.getElementById('step-count').textContent = stepCount;
     player.rotation.y = Math.atan2(direction.x, direction.z);
   }
 
   playerVelocity.multiplyScalar(friction);
-
-  player.position.x = Math.max(0.5, Math.min(MAZE_SIZE * CELL_SIZE - 0.5, player.position.x));
-  player.position.z = Math.max(0.5, Math.min(MAZE_SIZE * CELL_SIZE - 0.5, player.position.z));
 }
 
 function updateCamera() {
